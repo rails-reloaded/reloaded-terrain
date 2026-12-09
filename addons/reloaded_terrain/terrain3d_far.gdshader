@@ -229,7 +229,7 @@ vec2 rotate_vec2(const vec2 v, const vec2 cs) {
 // the camera] it turns into its far albedo (far_albedo_slot: far_albedo_1-4, 0 none: its own albedo)
 // toned by far_tint, completely at far_range.y; a texture whose far_range.y is 0 has none. far_tint
 // is linear (TerrainFarLooks converts it).
-// Written whole of the world assets' far looks (TerrainFarLooks.material_apply()).
+// Written whole of the far looks (TerrainFarLooks.material_apply()).
 uniform vec2 far_range[32];
 uniform vec3 far_tint[32];
 uniform int far_albedo_slot[32];

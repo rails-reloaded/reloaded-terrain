@@ -8,9 +8,8 @@ extends Node
 ## sector it unloads taken out. The Terrain3D's window of regions (Terrain3DData.region_map_origin)
 ## follows the streaming camera (SceneryStreamingServer), so a world may be of any size - which the
 ## patched Terrain3D of reloaded-terrain allows (patches/terrain3d-region-window.patch). The world is
-## libreloadedpro's (ReloadedProWorld, its sectors' terrain files): the game's world (SceneryWorldPck),
-## the Scenery Editor's view of a world and its test scene (SISceneryTest) stream by it, taken with that
-## Terrain3D from reloaded-terrain's release (reloaded-terrain.zip).
+## libreloadedpro's (ReloadedProWorld, its sectors' terrain files), the Terrain3D taken from
+## reloaded-terrain's release (reloaded-terrain.zip).
 ## The regions are read on a thread of the streamer's own, not in a WorkerThreadPool task:
 ## ResourceLoader.load() in a task returned null for one region of Stary Sącz every time while
 ## flying over it, the same file read at once on the main thread or a thread of its own
@@ -40,8 +39,7 @@ var _unreadable: Dictionary[Vector2i, bool] = {}
 func open(world: ReloadedProWorld, description: Dictionary) -> void:
     var terrain_description: Dictionary = description["terrain"]
     terrain.change_region_size(int(terrain_description["region_size"]))
-    # the terrain's atlas, shared by the worlds: in its pack of the game's world_assets (World.mount()),
-    # in the importer's editor registered under the same path (SIWorldAssets)
+    # the terrain's atlas, shared by the worlds: in a pack mounted before the world (World.mount())
     terrain.assets = load(terrain_description["assets"]) as Terrain3DAssets
     _world = world
     _world.sectors.sector_loaded.connect(_on_sector_loaded)

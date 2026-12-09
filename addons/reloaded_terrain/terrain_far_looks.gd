@@ -2,8 +2,8 @@
 extends Resource
 class_name TerrainFarLooks
 
-## The far looks of the terrain's textures (TerrainFarLook a texture), a file of the world assets
-## (common_terrain/far_looks.tres): the Terrain3D's material draws them (material_apply(),
+## The far looks of the terrain's textures (TerrainFarLook a texture), a file shared by the worlds:
+## the Terrain3D's material draws them (material_apply(),
 ## terrain3d_far.gdshader), a world's far canopy is baked of them.
 
 const SHADER: Shader = preload("./terrain3d_far.gdshader")

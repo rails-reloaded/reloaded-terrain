@@ -2,7 +2,7 @@
 extends Resource
 class_name TerrainFarLook
 
-## How one texture of the terrain looks from afar (TerrainFarLooks, the world assets' far looks): its
+## How one texture of the terrain looks from afar (TerrainFarLooks): its
 ## ground drawn past far_start as far_texture (terrain3d_far.gdshader), and a forest's roof past its
 ## trees (a world's far canopy, baked with its far terrain). They were the biomes' layers' far ground
 ## and far canopy (gnd-biomes) - the look of the terrain, not of the plants growing (2026-12-09).
@@ -16,7 +16,7 @@ class_name TerrainFarLook
 @export_range(0.0, 5000.0, 1.0, "or_greater") var far_start: float = 0.0
 @export_range(0.0, 5000.0, 1.0, "or_greater") var far_end: float = 0.0
 ## A forest's roof past its trees, at the height of the trees growing on the texture: canopy_texture
-## on a tile canopy_tile wide (the world assets' canopy generator); none without canopy
+## on a tile canopy_tile wide; none without canopy
 @export var canopy: bool = false
 @export var canopy_texture: Texture2D
 ## The side of canopy_texture's tile [m] - gnd-biomes' far_canopy_tile default

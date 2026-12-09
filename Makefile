@@ -2,8 +2,8 @@
 # of MaSzyna Reloaded and built double precision - its release builds are single precision and do
 # not load in the double precision engine - with the worlds' terrain streamer (addons/reloaded_terrain,
 # WorldTerrainStreamer). Released as reloaded-terrain.zip (make dist, .github/workflows/release.yml),
-# addons/terrain_3d and addons/reloaded_terrain, which the game, the scenery importer, the world
-# assets and the worlds unzip into their own addons/ - nobody else builds Terrain3D.
+# addons/terrain_3d and addons/reloaded_terrain, which a project unzips into its own addons/ -
+# nobody else builds Terrain3D.
 #
 # terrain3d-godot-cpp-10.patch adapts Terrain3D to the godot-cpp of the 4.7 API (GODOT_CPP_COMMIT);
 # terrain3d-region-window.patch lets the region map's 32x32 window move (Terrain3DData.
