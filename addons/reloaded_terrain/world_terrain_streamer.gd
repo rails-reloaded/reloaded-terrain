@@ -16,7 +16,9 @@ extends Node
 ## flying over it, the same file read at once on the main thread or a thread of its own
 ## (2026-10-15, FINDINGS.md). A region whose file cannot be read is reported once and not read
 ## again while its sector stays loaded. A region comes in as it was read (not modified): what an
-## editor changes of it is its own to save, when the region is about to go (region_unloading).
+## editor changes of it is its own to save, when the region is about to go (region_unloading). The
+## world is told which sectors the Terrain3D draws (ReloadedProWorld.far_terrain_set_covered()) - as
+## a region comes in and before it goes - so its far terrain is drawn only past them.
 
 ## The region [param region] is about to be taken out of the Terrain3D, as the camera has left its
 ## sector - what was changed of it is saved now or lost. Not when the streaming closes (close()).
@@ -50,7 +52,6 @@ func open(world: ReloadedProWorld, description: Dictionary) -> void:
 func close() -> void:
     _world.sectors.sector_loaded.disconnect(_on_sector_loaded)
     _world.sectors.sector_unloaded.disconnect(_on_sector_unloaded)
-    _world = null
     _wanted.clear()
     _unreadable.clear()
     if _reader:
@@ -58,8 +59,10 @@ func close() -> void:
         _reader = null
     # a copy: the data's own list shrinks with every region taken out
     for location: Vector2i in terrain.data.get_region_locations().duplicate():
+        _world.far_terrain_set_covered(_cell_of(location), false)
         terrain.data.unload_region(location, false)
     terrain.data.update_maps()
+    _world = null
 
 
 ## How many regions are wanted - the loaded sectors' with terrain
@@ -116,6 +119,7 @@ func stream() -> void:
                 leaving.append(location)
     for location: Vector2i in leaving:
         region_unloading.emit(data.get_region(location))
+        _world.far_terrain_set_covered(_cell_of(location), false)
         data.unload_region(location, false)
     if leaving:
         data.update_maps()
@@ -138,6 +142,13 @@ func _region_location(id: String) -> Vector2i:
     var corner: Vector3 = ReloadedProWorld.sector_corner(_world.origin, ReloadedProWorldSector.cell_of(id))
     return Vector2i(roundi(corner.x / ReloadedProWorld.SECTOR_SIZE) - 1,
             roundi(corner.z / ReloadedProWorld.SECTOR_SIZE))
+
+
+## The square (ReloadedProWorldSector.get_cell()) of the region at [param location] -
+## _region_location() turned round: the square the region's middle is in
+func _cell_of(location: Vector2i) -> Vector2i:
+    var middle: Vector2 = (Vector2(location) + Vector2.ONE / 2.0) * ReloadedProWorld.SECTOR_SIZE
+    return ReloadedProWorld.cell_at(_world.origin, Vector3(middle.x, 0.0, middle.y))
 
 
 ## Reads the regions [param files] (location -> file) - on the reader thread - and hands them, and
@@ -171,5 +182,6 @@ func _put_regions(regions: Array[Terrain3DRegion], unreadable: Array[Vector2i]) 
             terrain.data.add_region(region, false)
             # as read: modified only by what edits it
             region.set_modified(false)
+            _world.far_terrain_set_covered(_cell_of(region.location), true)
     terrain.data.update_maps()
     stream()
