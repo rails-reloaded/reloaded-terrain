@@ -3,19 +3,19 @@ class_name WorldTerrainStreamer
 extends Node
 
 ## The terrain of a world (WorldPack) around the camera: the Terrain3D region of a sector the world
-## loads (ReloadedProWorld.sectors, sector_loaded) is read from its source's file
-## (ReloadedProWorld.SectorFile.TERRAIN) off the main thread and put into the Terrain3D, the region of a
-## sector it unloads taken out. The Terrain3D's window of regions (Terrain3DData.region_map_origin)
-## follows the streaming camera (SceneryStreamingServer), so a world may be of any size - which the
-## patched Terrain3D of reloaded-terrain allows (patches/terrain3d-region-window.patch). The world is
-## libreloadedpro's (ReloadedProWorld, its sectors' terrain files), the Terrain3D taken from
-## reloaded-terrain's release (reloaded-terrain.zip).
+## loads (ReloadedProWorld.sectors, sector_loaded) is read by the world's sector source
+## (ReloadedProWorldSectorSource.sector_read_terrain()) off the main thread and put into the Terrain3D,
+## the region of a sector it unloads taken out. The Terrain3D's window of regions
+## (Terrain3DData.region_map_origin) follows the streaming camera (SceneryStreamingServer), so a world
+## may be of any size - which the patched Terrain3D of reloaded-terrain allows
+## (patches/terrain3d-region-window.patch). The Terrain3D is taken from reloaded-terrain's release
+## (reloaded-terrain.zip).
 ## The regions are read on a thread of the streamer's own, not in a WorkerThreadPool task:
 ## ResourceLoader.load() in a task returned null for one region of Stary Sącz every time while
 ## flying over it, the same file read at once on the main thread or a thread of its own
 ## (2026-10-15, FINDINGS.md). A region whose file cannot be read is reported once and not read
-## again while its sector stays loaded. A region comes in as it was read (not modified): what an
-## editor changes of it is its own to save, when the region is about to go (region_unloading). The
+## again while its sector stays loaded. A region comes in as it was read (not modified): what is
+## changed of it afterwards is its owner's to save, when the region is about to go (region_unloading). The
 ## world is told which sectors the Terrain3D draws (ReloadedProWorld.far_terrain_set_covered()) - as
 ## a region comes in and before it goes - so its far terrain is drawn only past them.
 
@@ -26,7 +26,7 @@ signal region_unloading(region: Terrain3DRegion)
 @export var terrain: Terrain3D
 
 var _world: ReloadedProWorld = null
-## Region location -> its file, of the loaded sectors with terrain
+## Region location -> the id of the loaded sector with terrain
 var _wanted: Dictionary[Vector2i, String] = {}
 ## The thread reading regions; null while none is
 var _reader: Thread = null
@@ -74,10 +74,9 @@ func is_reading() -> bool:
 
 
 func _on_sector_loaded(id: String) -> void:
-    var path: String = _world.sector_source.sector_get_path(id, ReloadedProWorld.SectorFile.TERRAIN)
-    if not ResourceLoader.exists(path):
+    if not _world.sector_source.sector_has_terrain(id):
         return
-    _wanted[_region_location(id)] = path
+    _wanted[_region_location(id)] = id
     stream()
 
 
@@ -149,13 +148,13 @@ func _cell_of(location: Vector2i) -> Vector2i:
     return ReloadedProWorld.cell_at(_world.origin, Vector3(middle.x, 0.0, middle.y))
 
 
-## Reads the regions [param files] (location -> file) - on the reader thread - and hands them, and
-## the locations of the ones it could not read, to the main thread
-func _read_regions(files: Dictionary[Vector2i, String]) -> void:
+## Reads the regions of the sector ids [param ids] (location -> id) - on the reader thread - and hands
+## them, and the locations of the ones it could not read, to the main thread
+func _read_regions(ids: Dictionary[Vector2i, String]) -> void:
     var regions: Array[Terrain3DRegion] = []
     var unreadable: Array[Vector2i] = []
-    for location: Vector2i in files:
-        var region: Terrain3DRegion = ResourceLoader.load(files[location], "", ResourceLoader.CACHE_MODE_IGNORE) as Terrain3DRegion
+    for location: Vector2i in ids:
+        var region: Terrain3DRegion = _world.sector_source.sector_read_terrain(ids[location]) as Terrain3DRegion
         if not region:
             unreadable.append(location)
             continue
