@@ -30,6 +30,8 @@ var _world: ReloadedProWorld = null
 var _wanted: Dictionary[Vector2i, String] = {}
 ## The thread reading regions; null while none is
 var _reader: Thread = null
+## Counts the closes: the regions read for a world closed are dropped when they land (_put_regions())
+var _session: int = 0
 ## The regions whose file could not be read, not read again while their sectors stay loaded
 var _unreadable: Dictionary[Vector2i, bool] = {}
 
@@ -55,6 +57,7 @@ func close() -> void:
     if _reader:
         _reader.wait_to_finish()
         _reader = null
+    _session += 1
     # a copy: the data's own list shrinks with every region taken out
     for location: Vector2i in terrain.data.get_region_locations().duplicate():
         _world.far_terrain_set_covered(_cell_of(location), false)
@@ -130,7 +133,7 @@ func stream() -> void:
             reading[location] = _wanted[location]
     if reading:
         _reader = Thread.new()
-        _reader.start(_read_regions.bind(reading))
+        _reader.start(_read_regions.bind(reading, _session))
 
 
 ## The region of the sector [param id]: its location is the square's corner - X runs west, so the
@@ -149,8 +152,9 @@ func _cell_of(location: Vector2i) -> Vector2i:
 
 
 ## Reads the regions of the sector ids [param ids] (location -> id) - on the reader thread - and hands
-## them, and the locations of the ones it could not read, to the main thread
-func _read_regions(ids: Dictionary[Vector2i, String]) -> void:
+## them, and the locations of the ones it could not read, to the main thread. [param session] is the
+## streaming's session the regions were asked for in (close() ends it)
+func _read_regions(ids: Dictionary[Vector2i, String], session: int) -> void:
     var regions: Array[Terrain3DRegion] = []
     var unreadable: Array[Vector2i] = []
     for location: Vector2i in ids:
@@ -160,14 +164,15 @@ func _read_regions(ids: Dictionary[Vector2i, String]) -> void:
             continue
         region.set_location(location)
         regions.append(region)
-    _put_regions.call_deferred(regions, unreadable)
+    _put_regions.call_deferred(regions, unreadable, session)
 
 
 ## The regions read put into the Terrain3D - the ones still wanted - its maps rebuilt once, the
-## ones not read reported; then the regions wanted looked at again. Nothing once the world is
-## closed: close() has waited for the reader
-func _put_regions(regions: Array[Terrain3DRegion], unreadable: Array[Vector2i]) -> void:
-    if not _world:
+## ones not read reported; then the regions wanted looked at again. Nothing of a session closed: the
+## call was deferred to the main thread, and a world closed (and maybe another opened) since it was
+## made - its regions are the closed world's, and the reader it would wait for is not the one of now
+func _put_regions(regions: Array[Terrain3DRegion], unreadable: Array[Vector2i], session: int) -> void:
+    if session != _session:
         return
     _reader.wait_to_finish()
     _reader = null
